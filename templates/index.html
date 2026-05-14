@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iris Flower Classifier</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .navbar {
+            background: linear-gradient(90deg, #2c3e50, #4a6491);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .iris-icon {
+            color: #9b59b6;
+        }
+        
+        .input-card {
+            background: white;
+        }
+        
+        .result-card {
+            background: #f8f9fa;
+        }
+        
+        .species-card {
+            border-left: 5px solid;
+        }
+        
+        .setosa-card {
+            border-left-color: #9b59b6;
+            background-color: rgba(155, 89, 182, 0.1);
+        }
+        
+        .versicolor-card {
+            border-left-color: #2ecc71;
+            background-color: rgba(46, 204, 113, 0.1);
+        }
+        
+        .virginica-card {
+            border-left-color: #3498db;
+            background-color: rgba(52, 152, 219, 0.1);
+        }
+        
+        .slider-container {
+            margin-bottom: 20px;
+        }
+        
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        
+        .slider-value {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .feature-slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: #e0e0e0;
+            outline: none;
+        }
+        
+        .predict-btn {
+            background: linear-gradient(135deg, #3498db 0%, #2c3e50 100%);
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .predict-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+        }
+        
+        .train-btn {
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+            border: none;
+        }
+        
+        .stats-card {
+            background: white;
+        }
+        
+        .stat-item {
+            padding: 10px 15px;
+            border-radius: 8px;
+            background: #f8f9fa;
+            margin-bottom: 10px;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+        
+        .stat-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .prediction-result {
+            font-size: 2rem;
+            font-weight: bold;
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .probability-bar {
+            height: 20px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+        
+        .probability-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 20px;
+        }
+        
+        .feature-importance {
+            margin-top: 20px;
+        }
+        
+        .feature-bar {
+            margin-bottom: 10px;
+        }
+        
+        .feature-name {
+            width: 120px;
+            display: inline-block;
+        }
+        
+        .feature-bar-container {
+            display: inline-block;
+            width: calc(100% - 130px);
+            background: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+            height: 20px;
+        }
+        
+        .feature-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3498db, #2ecc71);
+            border-radius: 5px;
+        }
+        
+        .feature-value {
+            display: inline-block;
+            width: 60px;
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-seedling iris-icon me-2"></i>
+                <span class="fw-bold">Iris Flower Classifier</span>
+            </a>
+            <div class="navbar-text">
+                Machine Learning Web Application
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-4">
+        <div class="row">
+            <!-- Left Column: Input and Prediction -->
+            <div class="col-lg-6">
+                <div class="card input-card mb-4">
+                    <div class="card-header bg-white">
+                        <h4 class="mb-0"><i class="fas fa-sliders-h me-2"></i>Input Flower Measurements</h4>
+                    </div>
+                    <div class="card-body">
+                        <!-- Feature Sliders -->
+                        <div class="slider-container">
+                            <div class="slider-label">
+                                <span>Sepal Length (cm)</span>
+                                <span class="slider-value" id="sepalLengthValue">5.5</span>
+                            </div>
+                            <input type="range" class="feature-slider" id="sepalLength" 
+                                   min="4.0" max="8.0" step="0.1" value="5.5">
+                            <div class="text-muted small">
+                                Min: 4.0 cm | Max: 8.0 cm
+                            </div>
+                        </div>
+                        
+                        <div class="slider-container">
+                            <div class="slider-label">
+                                <span>Sepal Width (cm)</span>
+                                <span class="slider-value" id="sepalWidthValue">3.5</span>
+                            </div>
+                            <input type="range" class="feature-slider" id="sepalWidth" 
+                                   min="2.0" max="5.0" step="0.1" value="3.5">
+                            <div class="text-muted small">
+                                Min: 2.0 cm | Max: 5.0 cm
+                            </div>
+                        </div>
+                        
+                        <div class="slider-container">
+                            <div class="slider-label">
+                                <span>Petal Length (cm)</span>
+                                <span class="slider-value" id="petalLengthValue">1.5</span>
+                            </div>
+                            <input type="range" class="feature-slider" id="petalLength" 
+                                   min="0.5" max="7.0" step="0.1" value="1.5">
+                            <div class="text-muted small">
+                                Min: 0.5 cm | Max: 7.0 cm
+                            </div>
+                        </div>
+                        
+                        <div class="slider-container">
+                            <div class="slider-label">
+                                <span>Petal Width (cm)</span>
+                                <span class="slider-value" id="petalWidthValue">0.5</span>
+                            </div>
+                            <input type="range" class="feature-slider" id="petalWidth" 
+                                   min="0.1" max="2.5" step="0.1" value="0.5">
+                            <div class="text-muted small">
+                                Min: 0.1 cm | Max: 2.5 cm
+                            </div>
+                        </div>
+                        
+                        <!-- Action Buttons -->
+                        <div class="d-grid gap-3 mt-4">
+                            <button class="btn predict-btn" id="predictBtn">
+                                <i class="fas fa-brain me-2"></i>Predict Iris Species
+                            </button>
+                            <button class="btn train-btn predict-btn" id="trainBtn">
+                                <i class="fas fa-graduation-cap me-2"></i>Train Model
+                            </button>
+                        </div>
+                        
+                        <!-- Loading Indicator -->
+                        <div class="loading" id="loading">
+                            <div class="loading-spinner"></div>
+                            <p class="mt-2">Processing...</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Prediction Result -->
+                <div class="card result-card" id="resultCard" style="display: none;">
+                    <div class="card-header bg-white">
+                        <h4 class="mb-0"><i class="fas fa-poll me-2"></i>Prediction Result</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="prediction-result" id="predictionText">
+                            Setosa
+                        </div>
+                        
+                        <!-- Probability Bars -->
+                        <div id="probabilityBars"></div>
+                        
+                        <!-- Species Information -->
+                        <div class="species-card mt-4 p-3" id="speciesCard">
+                            <h5><i class="fas fa-info-circle me-2"></i>About <span id="speciesName">Setosa</span></h5>
+                            <p class="mb-0" id="speciesDescription">
+                                Iris setosa is characterized by short, wide sepals and small petals. It is typically found in northern regions.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right Column: Model Information and Charts -->
+            <div class="col-lg-6">
+                <!-- Model Information -->
+                <div class="card stats-card mb-4">
+                    <div class="card-header bg-white">
+                        <h4 class="mb-0"><i class="fas fa-chart-line me-2"></i>Model Information</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="row" id="modelStats">
+                            <!-- Model stats will be loaded here -->
+                        </div>
+                        
+                        <!-- Feature Importance -->
+                        <div class="feature-importance">
+                            <h6 class="mb-3">Feature Importance</h6>
+                            <div id="featureImportance">
+                                <!-- Feature importance bars will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Dataset Information -->
+                <div class="card stats-card mb-4">
+                    <div class="card-header bg-white">
+                        <h4 class="mb-0"><i class="fas fa-database me-2"></i>Dataset Information</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="row" id="datasetStats">
+                            <!-- Dataset stats will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Charts -->
+                <div class="card stats-card">
+                    <div class="card-header bg-white">
+                        <h4 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Feature Distribution</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="featureChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer mt-5 py-3 bg-light">
+        <div class="container text-center">
+            <p class="mb-0 text-muted">
+                <i class="fas fa-code me-1"></i> Iris Flower Classification System 
+                | Powered by Flask, Scikit-learn, and Bootstrap
+            </p>
+            <small class="text-muted">
+                Using the classic Iris dataset for machine learning classification
+            </small>
+        </div>
+    </footer>
+
+    <script>
+        // Global variables
+        let featureChart = null;
+        let currentPrediction = null;
+        
+        // DOM Elements
+        const sliders = document.querySelectorAll('.feature-slider');
+        const predictBtn = document.getElementById('predictBtn');
+        const trainBtn = document.getElementById('trainBtn');
+        const loadingElement = document.getElementById('loading');
+        const resultCard = document.getElementById('resultCard');
+        const predictionText = document.getElementById('predictionText');
+        const probabilityBars = document.getElementById('probabilityBars');
+        const speciesCard = document.getElementById('speciesCard');
+        const speciesName = document.getElementById('speciesName');
+        const speciesDescription = document.getElementById('speciesDescription');
+        const modelStats = document.getElementById('modelStats');
+        const datasetStats = document.getElementById('datasetStats');
+        const featureImportance = document.getElementById('featureImportance');
+        
+        // Update slider value displays
+        sliders.forEach(slider => {
+            const valueId = slider.id + 'Value';
+            const valueElement = document.getElementById(valueId);
+            
+            slider.addEventListener('input', function() {
+                valueElement.textContent = this.value;
+            });
+        });
+        
+        // Get feature values from sliders
+        function getFeatureValues() {
+            return {
+                sepal_length: parseFloat(document.getElementById('sepalLength').value),
+                sepal_width: parseFloat(document.getElementById('sepalWidth').value),
+                petal_length: parseFloat(document.getElementById('petalLength').value),
+                petal_width: parseFloat(document.getElementById('petalWidth').value)
+            };
+        }
+        
+        // Show loading indicator
+        function showLoading() {
+            loadingElement.style.display = 'block';
+        }
+        
+        // Hide loading indicator
+        function hideLoading() {
+            loadingElement.style.display = 'none';
+        }
+        
+        // Make prediction
+        async function makePrediction() {
+            const features = getFeatureValues();
+            
+            showLoading();
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(features)
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayPrediction(data);
+                    updateFeatureChart(features, data.stats);
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            } catch (error) {
+                alert('Network error: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        // Train model
+        async function trainModel() {
+            showLoading();
+            
+            try {
+                const response = await fetch('/train', {
+                    method: 'POST'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('Model trained successfully! Accuracy: ' + data.results.accuracy + '%');
+                    loadModelInfo();
+                    loadDatasetStats();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            } catch (error) {
+                alert('Network error: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        // Display prediction results
+        function displayPrediction(data) {
+            resultCard.style.display = 'block';
+            
+            const species = data.prediction;
+            currentPrediction = species;
+            
+            // Update prediction text
+            predictionText.textContent = species.charAt(0).toUpperCase() + species.slice(1);
+            
+            // Update species card
+            speciesName.textContent = species.charAt(0).toUpperCase() + species.slice(1);
+            
+            // Set species-specific styling and description
+            let speciesClass = '';
+            let speciesDesc = '';
+            
+            switch(species) {
+                case 'setosa':
+                    speciesClass = 'setosa-card';
+                    speciesDesc = 'Iris setosa is characterized by short, wide sepals and small petals. It is typically found in northern regions.';
+                    break;
+                case 'versicolor':
+                    speciesClass = 'versicolor-card';
+                    speciesDesc = 'Iris versicolor has medium-sized petals and sepals with vibrant colors. It is commonly found in eastern North America.';
+                    break;
+                case 'virginica':
+                    speciesClass = 'virginica-card';
+                    speciesDesc = 'Iris virginica is the largest of the three species with long, elegant petals. It is native to eastern North America.';
+                    break;
+            }
+            
+            speciesCard.className = `species-card mt-4 p-3 ${speciesClass}`;
+            speciesDescription.textContent = speciesDesc;
+            
+            // Create probability bars
+            probabilityBars.innerHTML = '';
+            
+            for (const [spec, prob] of Object.entries(data.probabilities)) {
+                const barContainer = document.createElement('div');
+                barContainer.className = 'mb-3';
+                
+                const label = document.createElement('div');
+                label.className = 'probability-label';
+                label.innerHTML = `
+                    <span>${spec.charAt(0).toUpperCase() + spec.slice(1)}</span>
+                    <span>${prob}%</span>
+                `;
+                
+                const bar = document.createElement('div');
+                bar.className = 'probability-bar';
+                bar.style.background = '#e0e0e0';
+                
+                const barFill = document.createElement('div');
+                barFill.className = 'bar-fill';
+                barFill.style.width = '0%';
+                barFill.style.height = '100%';
+                barFill.style.background = species === spec ? 
+                    (species === 'setosa' ? '#9b59b6' : 
+                     species === 'versicolor' ? '#2ecc71' : '#3498db') : 
+                    '#95a5a6';
+                barFill.style.transition = 'width 1s ease';
+                
+                bar.appendChild(barFill);
+                barContainer.appendChild(label);
+                barContainer.appendChild(bar);
+                probabilityBars.appendChild(barContainer);
+                
+                // Animate bar fill
+                setTimeout(() => {
+                    barFill.style.width = prob + '%';
+                }, 100);
+            }
+            
+            // Scroll to result
+            resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        
+        // Load model information
+        async function loadModelInfo() {
+            try {
+                const response = await fetch('/model_info');
+                const data = await response.json();
+                
+                if (data.success) {
+                    if (data.trained) {
+                        modelStats.innerHTML = `
+                            <div class="col-md-6">
+                                <div class="stat-item">
+                                    <div class="stat-label">Model Accuracy</div>
+                                    <div class="stat-value">${data.accuracy}%</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="stat-item">
+                                    <div class="stat-label">Model Type</div>
+                                    <div class="stat-value">Random Forest</div>
+                                </div>
+                            </div>
+                        `;
+                        
+                        // Display feature importance
+                        featureImportance.innerHTML = '';
+                        if (data.feature_importance) {
+                            for (const [feature, importance] of Object.entries(data.feature_importance)) {
+                                const percentage = (importance * 100).toFixed(1);
+                                
+                                const barContainer = document.createElement('div');
+                                barContainer.className = 'feature-bar';
+                                barContainer.innerHTML = `
+                                    <div class="feature-name">${feature.replace('_', ' ')}</div>
+                                    <div class="feature-bar-container">
+                                        <div class="feature-bar-fill" style="width: 0%" data-width="${percentage}%"></div>
+                                    </div>
+                                    <div class="feature-value">${percentage}%</div>
+                                `;
+                                
+                                featureImportance.appendChild(barContainer);
+                                
+                                // Animate bar fill
+                                setTimeout(() => {
+                                    const fill = barContainer.querySelector('.feature-bar-fill');
+                                    fill.style.width = fill.getAttribute('data-width');
+                                }, 500);
+                            }
+                        }
+                    } else {
+                        modelStats.innerHTML = `
+                            <div class="col-12">
+                                <div class="alert alert-warning">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    Model not trained yet. Click "Train Model" to train.
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading model info:', error);
+            }
+        }
+        
+        // Load dataset statistics
+        async function loadDatasetStats() {
+            try {
+                const response = await fetch('/stats');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const stats = data.stats;
+                    
+                    datasetStats.innerHTML = `
+                        <div class="col-md-6">
+                            <div class="stat-item">
+                                <div class="stat-label">Total Samples</div>
+                                <div class="stat-value">${stats.total_samples}</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">Setosa Samples</div>
+                                <div class="stat-value">${stats.species_counts.setosa || 0}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="stat-item">
+                                <div class="stat-label">Versicolor Samples</div>
+                                <div class="stat-value">${stats.species_counts.versicolor || 0}</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">Virginica Samples</div>
+                                <div class="stat-value">${stats.species_counts.virginica || 0}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading dataset stats:', error);
+            }
+        }
+        
+        // Update feature chart
+        function updateFeatureChart(features, stats) {
+            const ctx = document.getElementById('featureChart').getContext('2d');
+            
+            // Destroy existing chart if it exists
+            if (featureChart) {
+                featureChart.destroy();
+            }
+            
+            const featureNames = Object.keys(features);
+            const featureValues = Object.values(features);
+            const minValues = featureNames.map(name => stats.feature_stats[name].min);
+            const maxValues = featureNames.map(name => stats.feature_stats[name].max);
+            const meanValues = featureNames.map(name => stats.feature_stats[name].mean);
+            
+            featureChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: featureNames.map(name => name.replace('_', '\n')),
+                    datasets: [
+                        {
+                            label: 'Your Input',
+                            data: featureValues,
+                            backgroundColor: 'rgba(52, 152, 219, 0.7)',
+                            borderColor: 'rgba(52, 152, 219, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Dataset Average',
+                            data: meanValues,
+                            backgroundColor: 'rgba(46, 204, 113, 0.5)',
+                            borderColor: 'rgba(46, 204, 113, 1)',
+                            borderWidth: 1,
+                            type: 'line',
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            title: {
+                                display: true,
+                                text: 'Centimeters (cm)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        title: {
+                            display: true,
+                            text: 'Feature Comparison with Dataset Average'
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Initialize the application
+        function initApp() {
+            // Load initial data
+            loadModelInfo();
+            loadDatasetStats();
+            
+            // Set initial feature chart with default values
+            const defaultFeatures = getFeatureValues();
+            fetch('/stats')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        updateFeatureChart(defaultFeatures, data.stats);
+                    }
+                });
+            
+            // Add event listeners
+            predictBtn.addEventListener('click', makePrediction);
+            trainBtn.addEventListener('click', trainModel);
+            
+            // Add keyboard shortcuts
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    makePrediction();
+                }
+                if (e.key === 't' && e.ctrlKey) {
+                    e.preventDefault();
+                    trainModel();
+                }
+            });
+            
+            // Add tooltips
+            sliders.forEach(slider => {
+                slider.title = 'Drag to adjust value';
+            });
+        }
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
